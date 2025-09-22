@@ -13,7 +13,7 @@ const api = axios.create({
 
 export interface NotesResponse {
   notes: Note[];
-  total_pages: number;
+  totalPages: number;
 }
 
 export interface FetchNotesParams {

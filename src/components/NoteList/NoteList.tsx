@@ -9,20 +9,22 @@ import { useEffect, useState } from "react";
 interface NoteListProps {
   page: number;
   perPage: number;
+  search?: string;
   onTotalPagesChange: (total: number) => void;
 }
 
 export default function NoteList({
   page,
   perPage,
+  search,
   onTotalPagesChange,
 }: NoteListProps) {
   const queryClient = useQueryClient();
   const [deletingId, setDeletingId] = useState<string | null>(null);
 
   const { data, isLoading, isError, isSuccess } = useQuery({
-    queryKey: ["notes", page],
-    queryFn: () => fetchNotes({ page, perPage }),
+    queryKey: ["notes", page, perPage, search],
+    queryFn: () => fetchNotes({ page, perPage, search }),
   });
 
   const mutation = useMutation({
@@ -30,15 +32,15 @@ export default function NoteList({
     onMutate: (id: string) => setDeletingId(id),
     onSettled: () => setDeletingId(null),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: ["notes", page] });
+      queryClient.invalidateQueries({ queryKey: ["notes"] });
     },
   });
 
   useEffect(() => {
-    if (data?.total_pages) {
-      onTotalPagesChange(data.total_pages);
+    if (data?.totalPages) {
+      onTotalPagesChange(data.totalPages);
     }
-  }, [data?.total_pages, onTotalPagesChange]);
+  }, [data?.totalPages, onTotalPagesChange]);
 
   return (
     <>

@@ -4,11 +4,16 @@ import NoteList from "../NoteList/NoteList";
 import { Pagination } from "../Pagination/Pagination";
 import { Modal } from "../Modal/Modal";
 import { NoteForm } from "../NoteForm/NoteForm";
+import { useDebounce } from "use-debounce";
+import SearchBox from "../SearchBox/SearchBox";
 
 export default function App() {
   const [page, setPage] = useState(1);
   const perPage = 12;
   const [totalPages, setTotalPages] = useState(1);
+
+  const [search, setSearch] = useState("");
+  const [debouncedSearch] = useDebounce(search, 500);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
 
@@ -18,8 +23,14 @@ export default function App() {
   return (
     <div className={css.app}>
       <header className={css.toolbar}>
-        {/* Компонент SearchBox */}
-
+        <SearchBox value={search} onChange={setSearch} />
+        {totalPages > 1 && (
+          <Pagination
+            currentPage={page}
+            totalPages={totalPages}
+            onPageChange={setPage}
+          />
+        )}
         <button className={css.button} onClick={openModal}>
           Create note +
         </button>
@@ -27,15 +38,10 @@ export default function App() {
       <NoteList
         page={page}
         perPage={perPage}
+        search={debouncedSearch}
         onTotalPagesChange={setTotalPages}
       />
-      {totalPages > 1 && (
-        <Pagination
-          currentPage={page}
-          totalPages={totalPages}
-          onPageChange={setPage}
-        />
-      )}
+
       {isModalOpen && (
         <Modal onClose={closeModal}>
           <NoteForm onClose={closeModal} />
