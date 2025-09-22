@@ -6,8 +6,3 @@ export interface Note {
   updatedAt: string;
   tag: string;
 }
-
-export interface NoteTag {
-  id: string;
-  name: string;
-}
