@@ -6,17 +6,8 @@ import { Modal } from "../Modal/Modal";
 import { NoteForm } from "../NoteForm/NoteForm";
 import { useDebounce } from "use-debounce";
 import SearchBox from "../SearchBox/SearchBox";
-import {
-  keepPreviousData,
-  useMutation,
-  useQuery,
-  useQueryClient,
-} from "@tanstack/react-query";
-import {
-  deleteNotes,
-  fetchNotes,
-  type NotesResponse,
-} from "../../services/noteService";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
+import { fetchNotes, type NotesResponse } from "../../services/noteService";
 import Loader from "../../Loader/Loader";
 import ErrorMessage from "../../ErrorMessage/ErrorMessage";
 
@@ -29,12 +20,11 @@ export default function App() {
   const [debouncedSearch] = useDebounce(search, 500);
 
   const [isModalOpen, setIsModalOpen] = useState(false);
-  const queryClient = useQueryClient();
-  const [deletingId, setDeletingId] = useState<string | null>(null);
 
-  useEffect(() => {
+  const handleSearchChange = (value: string) => {
+    setSearch(value);
     setPage(1);
-  }, [debouncedSearch]);
+  };
 
   const { data, isLoading, isError, isSuccess } = useQuery<NotesResponse>({
     queryKey: ["notes", page, perPage, debouncedSearch],
@@ -43,17 +33,8 @@ export default function App() {
   });
 
   useEffect(() => {
-    if (data?.totalPages) {
-      setTotalPages(data.totalPages);
-    }
+    setTotalPages(data?.totalPages ?? 0);
   }, [data?.totalPages]);
-
-  const mutation = useMutation({
-    mutationFn: (id: string) => deleteNotes(id),
-    onMutate: (id: string) => setDeletingId(id),
-    onSettled: () => setDeletingId(null),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["notes"] }),
-  });
 
   const openModal = () => setIsModalOpen(true);
   const closeModal = () => setIsModalOpen(false);
@@ -61,8 +42,8 @@ export default function App() {
   return (
     <div className={css.app}>
       <header className={css.toolbar}>
-        <SearchBox value={search} onChange={setSearch} />
-        {totalPages > 1 && (
+        <SearchBox value={search} onChange={handleSearchChange} />
+        {totalPages > 1 && (data?.notes?.length ?? 0) > 0 && (
           <Pagination
             currentPage={page}
             totalPages={totalPages}
@@ -75,13 +56,7 @@ export default function App() {
       </header>
       {isLoading && <Loader />}
       {isError && <ErrorMessage />}
-      {isSuccess && (
-        <NoteList
-          notes={data?.notes || []}
-          deletingId={deletingId}
-          onDelete={(id: string) => mutation.mutate(id)}
-        />
-      )}
+      {isSuccess && <NoteList notes={data?.notes || []} />}
       {isModalOpen && (
         <Modal onClose={closeModal}>
           <NoteForm onClose={closeModal} />
